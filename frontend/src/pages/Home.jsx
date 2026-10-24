@@ -27,7 +27,7 @@ const iconMap = { TrendingUp, Wallet, Users, Award };
 
 const homeImages = {
   hero: assetUrl("/hero_image.png"),
-  branch: assetUrl("/assets/branch.jpg"),
+  branch: assetUrl("/assets/AGM_HERO.jpeg"),
 };
 
 const Home = () => {
