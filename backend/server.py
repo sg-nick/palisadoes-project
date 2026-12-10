@@ -386,6 +386,12 @@ async def seed_admin():
             }
         )
         logging.info("Seeded configured admin account")
+    elif not verify_password(ADMIN_PASSWORD, existing.get("password_hash", "")):
+        await db.admins.update_one(
+            {"email": ADMIN_EMAIL},
+            {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}},
+        )
+        logging.info("Updated admin password to match configured environment")
 
 @app.on_event("shutdown")
 async def shutdown_db():
