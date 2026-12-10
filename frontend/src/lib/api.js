@@ -1,6 +1,9 @@
 import axios from "axios";
 
-const BASE = (process.env.REACT_APP_BACKEND_URL || "http://localhost:8001").replace(/\/$/, "");
+// The public frontend runs on GitHub Pages, where localhost would point to
+// the visitor's own device. Use the Render service as the production default;
+// local development can still override it with REACT_APP_BACKEND_URL.
+const BASE = (process.env.REACT_APP_BACKEND_URL || "https://palisadoes-api.onrender.com").replace(/\/$/, "");
 export const API = `${BASE}/api`;
 
 export const api = axios.create({ baseURL: API });
