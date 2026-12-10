@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Outlet } from "react-router-dom";
+import { Outlet, useLocation } from "react-router-dom";
 import { LoaderCircle } from "lucide-react";
 import { Card, CardContent } from "../../components/ui/card";
 import { Button } from "../../components/ui/button";
@@ -9,6 +9,8 @@ import { assetUrl } from "../../lib/assets";
 const AdminBackendGate = () => {
   const [state, setState] = useState("checking");
   const [attempt, setAttempt] = useState(0);
+  const location = useLocation();
+  const isLoginPage = location.pathname.endsWith("/admin/login");
 
   useEffect(() => {
     let active = true;
@@ -38,7 +40,9 @@ const AdminBackendGate = () => {
     };
   }, [attempt]);
 
-  if (state === "ready") return <Outlet />;
+  // Let staff enter credentials while the background wake-up request runs.
+  // Protected admin pages remain behind the readiness screen.
+  if (state === "ready" || isLoginPage) return <Outlet />;
 
   return (
     <div className="min-h-screen bg-slate-950 text-white flex items-center justify-center px-6 py-16 relative overflow-hidden">
