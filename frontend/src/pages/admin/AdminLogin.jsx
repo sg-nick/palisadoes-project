@@ -24,40 +24,49 @@ const AdminLogin = () => {
   const submit = async (e) => {
     e.preventDefault();
     setLoading(true);
-    setWaitingForBackend(false);
+    setWaitingForBackend(true);
     try {
-      const startedAt = Date.now();
-      const maxWaitMs = 120_000;
-      let backendReady = false;
+      const deadline = Date.now() + 180_000;
+      let loginData = null;
 
-      while (Date.now() - startedAt < maxWaitMs) {
+      while (Date.now() < deadline) {
         try {
-          await api.get("/", { timeout: 12_000 });
-          backendReady = true;
+          // Posting credentials wakes Render directly. If it returns a
+          // cold-start/network error, retry until the service accepts login.
+          const response = await api.post("/admin/login", { username, password }, { timeout: 20_000 });
+          loginData = response.data;
           setWaitingForBackend(false);
           break;
-        } catch {
-          setWaitingForBackend(true);
+        } catch (err) {
+          const code = err.response?.status;
+          if (code === 401 || (code && ![502, 503, 504].includes(code))) {
+            throw err;
+          }
           await new Promise((resolve) => setTimeout(resolve, 2_500));
         }
       }
 
-      if (!backendReady) {
+      if (!loginData) {
         throw new Error("BACKEND_UNAVAILABLE");
       }
 
-      const { data } = await api.post("/admin/login", { username, password });
-      localStorage.setItem("pali_admin_token", data.token);
-      localStorage.setItem("pali_admin_username", data.username);
+      localStorage.setItem("pali_admin_token", loginData.token);
+      localStorage.setItem("pali_admin_username", loginData.username);
       toast({ title: "Welcome back", description: "Signed in successfully." });
       navigate("/admin/dashboard");
     } catch (err) {
       if (err.response?.status === 401) {
         toast({ title: "Login failed", description: "Invalid username or password.", variant: "destructive" });
+      } else if (err.response?.status === 422) {
+        toast({
+          title: "Please refresh the sign-in page",
+          description: "This browser has an older sign-in page cached. Refresh it and try again.",
+          variant: "destructive",
+        });
       } else {
         toast({
           title: "Could not reach the admin service",
-          description: "Your password is still in this form. Please try signing in again shortly.",
+          description: "The service did not respond in time. Your password is still in this form; please try again shortly.",
           variant: "destructive",
         });
       }

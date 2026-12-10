@@ -20,6 +20,19 @@ const AdminBackendGate = () => {
 
     const wakeBackend = async () => {
       setState("checking");
+
+      // Wake the service once while the login form is visible. Sign-in itself
+      // retries the login request, so the form never depends on this probe.
+      if (isLoginPage) {
+        try {
+          await api.get("/", { timeout: 12_000 });
+          if (active) setState("ready");
+        } catch {
+          // The login screen remains available; submitting will retry login.
+        }
+        return;
+      }
+
       while (active && Date.now() - startedAt < maxWaitMs) {
         try {
           // This lightweight API request wakes a sleeping Render service.
@@ -38,7 +51,7 @@ const AdminBackendGate = () => {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, isLoginPage]);
 
   // Let staff enter credentials while the background wake-up request runs.
   // Protected admin pages remain behind the readiness screen.
