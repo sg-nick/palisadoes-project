@@ -16,7 +16,7 @@ api.interceptors.response.use(
   (err) => {
     if (err.response?.status === 401 && window.location.pathname.startsWith("/admin")) {
       localStorage.removeItem("pali_admin_token");
-      localStorage.removeItem("pali_admin_email");
+      localStorage.removeItem("pali_admin_username");
       window.location.assign("/admin/login");
     }
     return Promise.reject(err);

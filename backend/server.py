@@ -24,6 +24,7 @@ MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
 JWT_SECRET = os.environ.get("JWT_SECRET", "")
 ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", ADMIN_EMAIL.partition("@")[0]).strip().lower()
 ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
 if not JWT_SECRET:
     raise RuntimeError("JWT_SECRET must be configured")
@@ -54,12 +55,12 @@ class StatusCheckCreate(BaseModel):
     client_name: str
 
 class AdminLogin(BaseModel):
-    email: EmailStr
+    username: str
     password: str
 
 class TokenResponse(BaseModel):
     token: str
-    email: str
+    username: str
 
 class NoticeIn(BaseModel):
     title: str
@@ -148,11 +149,11 @@ async def require_admin(creds: Optional[HTTPAuthorizationCredentials] = Depends(
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Missing token")
     try:
         payload = jwt.decode(creds.credentials, JWT_SECRET, algorithms=[JWT_ALG])
-        email = payload.get("sub")
-        admin = await db.admins.find_one({"email": email}, {"_id": 0})
+        username = payload.get("sub")
+        admin = await db.admins.find_one({"username": username}, {"_id": 0})
         if not admin:
             raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid admin")
-        return email
+        return username
     except jwt.PyJWTError:
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid token")
 
@@ -198,15 +199,16 @@ async def submit_contact(payload: ContactMessageIn):
 # ---------- Auth ----------
 @api_router.post("/admin/login", response_model=TokenResponse)
 async def admin_login(payload: AdminLogin):
-    admin = await db.admins.find_one({"email": payload.email}, {"_id": 0})
+    username = payload.username.strip().lower()
+    admin = await db.admins.find_one({"username": username}, {"_id": 0})
     if not admin or not verify_password(payload.password, admin["password_hash"]):
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid credentials")
-    token = create_token(admin["email"])
-    return TokenResponse(token=token, email=admin["email"])
+    token = create_token(admin["username"])
+    return TokenResponse(token=token, username=admin["username"])
 
 @api_router.get("/admin/me")
-async def admin_me(email: str = Depends(require_admin)):
-    return {"email": email}
+async def admin_me(username: str = Depends(require_admin)):
+    return {"username": username}
 
 # ---------- Notices ----------
 @api_router.get("/notices", response_model=List[Notice])
@@ -373,14 +375,30 @@ async def list_gallery_folder():
 # ---------- Startup ----------
 @app.on_event("startup")
 async def seed_admin():
-    if not ADMIN_EMAIL or not ADMIN_PASSWORD:
-        raise RuntimeError("ADMIN_EMAIL and ADMIN_PASSWORD must be configured")
+    if not ADMIN_USERNAME or not ADMIN_PASSWORD:
+        raise RuntimeError("ADMIN_USERNAME and ADMIN_PASSWORD must be configured")
 
-    existing = await db.admins.find_one({"email": ADMIN_EMAIL}, {"_id": 0})
+    existing = await db.admins.find_one({"username": ADMIN_USERNAME}, {"_id": 0})
+    if not existing and ADMIN_EMAIL:
+        # Migrate the previous email-based admin record to the username login.
+        existing = await db.admins.find_one({"email": ADMIN_EMAIL}, {"_id": 0})
+        if existing:
+            await db.admins.update_one(
+                {"email": ADMIN_EMAIL},
+                {
+                    "$set": {
+                        "username": ADMIN_USERNAME,
+                        "password_hash": hash_password(ADMIN_PASSWORD),
+                    },
+                    "$unset": {"email": ""},
+                },
+            )
+            logging.info("Migrated configured admin account to username login")
+
     if not existing:
         await db.admins.insert_one(
             {
-                "email": ADMIN_EMAIL,
+                "username": ADMIN_USERNAME,
                 "password_hash": hash_password(ADMIN_PASSWORD),
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
@@ -388,10 +406,18 @@ async def seed_admin():
         logging.info("Seeded configured admin account")
     elif not verify_password(ADMIN_PASSWORD, existing.get("password_hash", "")):
         await db.admins.update_one(
-            {"email": ADMIN_EMAIL},
-            {"$set": {"password_hash": hash_password(ADMIN_PASSWORD)}},
+            {"username": ADMIN_USERNAME},
+            {
+                "$set": {"password_hash": hash_password(ADMIN_PASSWORD)},
+                "$unset": {"email": ""},
+            },
         )
         logging.info("Updated admin password to match configured environment")
+    else:
+        await db.admins.update_one(
+            {"username": ADMIN_USERNAME},
+            {"$unset": {"email": ""}},
+        )
 
 @app.on_event("shutdown")
 async def shutdown_db():

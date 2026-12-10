@@ -6,13 +6,13 @@ import { assetUrl } from "../../lib/assets";
 const AdminLayout = () => {
   const navigate = useNavigate();
   const token = localStorage.getItem("pali_admin_token");
-  const email = localStorage.getItem("pali_admin_email");
+  const username = localStorage.getItem("pali_admin_username");
 
   if (!token) return <Navigate to="/admin/login" replace />;
 
   const logout = () => {
     localStorage.removeItem("pali_admin_token");
-    localStorage.removeItem("pali_admin_email");
+    localStorage.removeItem("pali_admin_username");
     navigate("/admin/login");
   };
 
@@ -55,7 +55,7 @@ const AdminLayout = () => {
           ))}
         </nav>
         <div className="p-3 border-t border-slate-800">
-          <div className="px-3 py-2 text-xs text-slate-500 truncate">{email}</div>
+          <div className="px-3 py-2 text-xs text-slate-500 truncate">{username}</div>
           <button
             onClick={logout}
             data-testid="admin-logout"

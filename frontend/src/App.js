@@ -29,6 +29,7 @@ import AdminDashboard from "./pages/admin/AdminDashboard";
 import AdminNotices from "./pages/admin/AdminNotices";
 import AdminGallery from "./pages/admin/AdminGallery";
 import AdminForms from "./pages/admin/AdminForms";
+import AdminBackendGate from "./pages/admin/AdminBackendGate";
 import { Toaster } from "./components/ui/toaster";
 
 function App() {
@@ -37,12 +38,14 @@ function App() {
       <BrowserRouter basename={process.env.PUBLIC_URL || "/"}>
         <Routes>
           {/* Admin routes (no public layout) */}
-          <Route path="/admin/login" element={<AdminLogin />} />
-          <Route path="/admin" element={<AdminLayout />}>
-            <Route path="dashboard" element={<AdminDashboard />} />
-            <Route path="notices" element={<AdminNotices />} />
-            <Route path="gallery" element={<AdminGallery />} />
-            <Route path="forms" element={<AdminForms />} />
+          <Route element={<AdminBackendGate />}>
+            <Route path="/admin/login" element={<AdminLogin />} />
+            <Route path="/admin" element={<AdminLayout />}>
+              <Route path="dashboard" element={<AdminDashboard />} />
+              <Route path="notices" element={<AdminNotices />} />
+              <Route path="gallery" element={<AdminGallery />} />
+              <Route path="forms" element={<AdminForms />} />
+            </Route>
           </Route>
 
           {/* Public site */}

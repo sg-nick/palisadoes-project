@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate, Navigate } from "react-router-dom";
-import { Lock, Mail } from "lucide-react";
+import { Lock, UserRound } from "lucide-react";
 import { Card, CardContent } from "../../components/ui/card";
 import { Input } from "../../components/ui/input";
 import { Button } from "../../components/ui/button";
@@ -10,7 +10,7 @@ import { api } from "../../lib/api";
 import { assetUrl } from "../../lib/assets";
 
 const AdminLogin = () => {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { toast } = useToast();
@@ -24,13 +24,13 @@ const AdminLogin = () => {
     e.preventDefault();
     setLoading(true);
     try {
-      const { data } = await api.post("/admin/login", { email, password });
+      const { data } = await api.post("/admin/login", { username, password });
       localStorage.setItem("pali_admin_token", data.token);
-      localStorage.setItem("pali_admin_email", data.email);
+      localStorage.setItem("pali_admin_username", data.username);
       toast({ title: "Welcome back", description: "Signed in successfully." });
       navigate("/admin/dashboard");
     } catch (err) {
-      toast({ title: "Login failed", description: "Invalid email or password.", variant: "destructive" });
+      toast({ title: "Login failed", description: "Invalid username or password.", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -51,14 +51,14 @@ const AdminLogin = () => {
           <CardContent className="p-7">
             <form onSubmit={submit} className="space-y-4" data-testid="admin-login-form">
               <div>
-                <Label className="text-slate-300">Email</Label>
+                <Label className="text-slate-300">Username</Label>
                 <div className="relative mt-1.5">
-                  <Mail className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
+                  <UserRound className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-500" />
                   <Input
-                    data-testid="admin-email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="admin@palisadoes.coop"
+                    data-testid="admin-username"
+                    value={username}
+                    onChange={(e) => setUsername(e.target.value)}
+                    placeholder="admin"
                     className="pl-9 bg-slate-800 border-slate-700 text-white placeholder:text-slate-500"
                   />
                 </div>
