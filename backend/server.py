@@ -22,7 +22,11 @@ load_dotenv(ROOT_DIR / ".env")
 
 MONGO_URL = os.environ["MONGO_URL"]
 DB_NAME = os.environ["DB_NAME"]
-JWT_SECRET = os.environ.get("JWT_SECRET", "palisadoes-secret-key-change-in-prod")
+JWT_SECRET = os.environ.get("JWT_SECRET", "")
+ADMIN_EMAIL = os.environ.get("ADMIN_EMAIL", "").strip().lower()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+if not JWT_SECRET:
+    raise RuntimeError("JWT_SECRET must be configured")
 JWT_ALG = "HS256"
 JWT_TTL_HOURS = 12
 CONTACT_TO_EMAIL = os.environ.get("CONTACT_TO_EMAIL", "")
@@ -369,16 +373,19 @@ async def list_gallery_folder():
 # ---------- Startup ----------
 @app.on_event("startup")
 async def seed_admin():
-    existing = await db.admins.find_one({"email": "admin@palisadoes.coop"}, {"_id": 0})
+    if not ADMIN_EMAIL or not ADMIN_PASSWORD:
+        raise RuntimeError("ADMIN_EMAIL and ADMIN_PASSWORD must be configured")
+
+    existing = await db.admins.find_one({"email": ADMIN_EMAIL}, {"_id": 0})
     if not existing:
         await db.admins.insert_one(
             {
-                "email": "admin@palisadoes.coop",
-                "password_hash": hash_password("Admin@123"),
+                "email": ADMIN_EMAIL,
+                "password_hash": hash_password(ADMIN_PASSWORD),
                 "created_at": datetime.now(timezone.utc).isoformat(),
             }
         )
-        logging.info("Seeded default admin: admin@palisadoes.coop / Admin@123")
+        logging.info("Seeded configured admin account")
 
 @app.on_event("shutdown")
 async def shutdown_db():
