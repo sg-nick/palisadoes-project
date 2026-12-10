@@ -38,8 +38,6 @@ jobs:
           yarn install --frozen-lockfile
 
       - name: Build
-        env:
-          PUBLIC_URL: /${{ github.event.repository.name }}
         run: yarn build
 
       - name: Upload Pages artifact
