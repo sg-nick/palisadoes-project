@@ -39,7 +39,7 @@ jobs:
 
       - name: Build
         env:
-          REACT_APP_BACKEND_URL: ${{ vars.REACT_APP_BACKEND_URL }}
+          REACT_APP_BACKEND_URL: https://palisadoes-api.onrender.com
         run: yarn build
 
       - name: Configure single-page app routing
